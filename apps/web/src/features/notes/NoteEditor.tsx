@@ -1,3 +1,4 @@
+import {ParagraphIndentExtension} from './ParagraphIndent';
 import {createPendingImages} from './pending-images';
 import {MindMapExtension,NoteLinkExtension,NoteContext} from '../knowledge/MindMapBlock';
 import {NoteToolbar} from './NoteToolbar';
@@ -31,7 +32,7 @@ export function NoteEditor({projectId,note,sections,onSaved,onError,onFlush,onAd
  const queue=useRef<ReturnType<typeof createSaveQueue>|null>(null),draftTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const pendingImages=useRef(createPendingImages());
  const [saveMessage,setSaveMessage]=useState('');
- const editor=useEditor({extensions:[StarterKit.configure({code:false,orderedList:false,listItem:false,link:{openOnClick:false,protocols:['http','https','mailto']}}),NoteOrderedList,NoteListItem,HeadingNumbering,NoteInlineCode,FontSize,NoteStyle,TextColor,FormatPainter,EditableImageExtension,SourceQuoteExtension,TableKit.configure({table:false,tableRow:false}),ResizableNoteTable,SizedTableRow,MindMapExtension,NoteLinkExtension,Placeholder.configure({placeholder:'在原文引用下写解释，也可插入图片、代码和导图…'})],content:latest.current.content as any,onUpdate:({editor})=>{
+ const editor=useEditor({extensions:[StarterKit.configure({code:false,orderedList:false,listItem:false,link:{openOnClick:false,protocols:['http','https','mailto']}}),NoteOrderedList,NoteListItem,ParagraphIndentExtension,HeadingNumbering,NoteInlineCode,FontSize,NoteStyle,TextColor,FormatPainter,EditableImageExtension,SourceQuoteExtension,TableKit.configure({table:false,tableRow:false}),ResizableNoteTable,SizedTableRow,MindMapExtension,NoteLinkExtension,Placeholder.configure({placeholder:'在原文引用下写解释，也可插入图片、代码和导图…'})],content:latest.current.content as any,onUpdate:({editor})=>{
   for(const anchor of latest.current.anchors)anchorHistory.current.set(anchor.id,anchor);
   const current=editor.getJSON() as any,result=synchronizeReferences(current,[...anchorHistory.current.values()],knownNotes.current.flatMap(item=>item.anchors),note.documentId);
   for(const anchor of result.anchors)anchorHistory.current.set(anchor.id,anchor);

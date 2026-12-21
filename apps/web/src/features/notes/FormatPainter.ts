@@ -1,3 +1,4 @@
+import type {ParagraphIndent} from '../../../../../packages/shared/src/paragraph-indent';
 import {Extension} from '@tiptap/core';
 import {Plugin,PluginKey,type EditorState,type Transaction} from '@tiptap/pm/state';
 import type {Mark,Node as ProseMirrorNode} from '@tiptap/pm/model';
@@ -6,7 +7,7 @@ import {validFontSize} from '../../../../../packages/shared/src/font-size';
 import {validTextColor} from '../../../../../packages/shared/src/note-style';
 
 const paintable=new Set(['bold','italic','underline','strike','code','fontSize','textColor']);
-export type TextFormat={marks:readonly Mark[];block:'paragraph'|'heading'|null;level?:number;fontSize:number|null;textColor:string|null};
+export type TextFormat={marks:readonly Mark[];indent?:ParagraphIndent|null;block:'paragraph'|'heading'|null;level?:number;fontSize:number|null;textColor:string|null};
 export const painterKey=new PluginKey<TextFormat|null>('note-format-painter');
 export function captureTextFormat(state:EditorState):TextFormat|null{
  const {selection}=state;let parent:ProseMirrorNode|null=selection.$from.parent,marks=state.storedMarks??selection.$from.marks();
@@ -18,7 +19,7 @@ export function captureTextFormat(state:EditorState):TextFormat|null{
  const copied=marks.filter(mark=>paintable.has(mark.type.name));
  if(validFontSize(size)&&!copied.some(mark=>mark.type.name==='fontSize'))copied.push(state.schema.marks.fontSize.create({size}));
  if(validTextColor(color)&&state.schema.marks.textColor&&!copied.some(mark=>mark.type.name==='textColor'))copied.push(state.schema.marks.textColor.create({color}));
- return {marks:copied,block,level:block==='heading'?parent.attrs.level:undefined,fontSize:validFontSize(size)?size:null,textColor:validTextColor(color)?color:null};
+ return {marks:copied,block,indent:parent.attrs.indent??null,level:block==='heading'?parent.attrs.level:undefined,fontSize:validFontSize(size)?size:null,textColor:validTextColor(color)?color:null};
 }
 export function paintTextFormat(tr:Transaction,format:TextFormat):boolean{
  const {selection}=tr,ranges=selection.ranges.map(({$from,$to})=>({from:$from.pos,to:$to.pos}));
@@ -37,7 +38,7 @@ export function paintTextFormat(tr:Transaction,format:TextFormat):boolean{
   if(node.type.name==='codeBlock'){tr.setNodeMarkup(pos,undefined,{...node.attrs,fontSize:format.fontSize,textColor:format.textColor});continue;}
   if(!format.block||!['paragraph','heading'].includes(node.type.name))continue;
   const type=tr.doc.type.schema.nodes[format.block],resolved=tr.doc.resolve(pos);
-  if(resolved.parent.canReplaceWith(resolved.index(),resolved.index()+1,type))tr.setNodeMarkup(pos,type,format.block==='heading'?{...node.attrs,level:format.level}:{...node.attrs});
+  if(resolved.parent.canReplaceWith(resolved.index(),resolved.index()+1,type))tr.setNodeMarkup(pos,type,format.block==='heading'?{...node.attrs,level:format.level}:{...node.attrs,...(selection.empty?{indent:format.indent??null}:{})});
  }
  if(selection.empty&&selection.$from.parent.type.name!=='codeBlock')tr.setStoredMarks([...selection.$from.marks().filter(mark=>!paintable.has(mark.type.name)),...format.marks]);
  return true;

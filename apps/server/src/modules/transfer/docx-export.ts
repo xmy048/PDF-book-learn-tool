@@ -1,3 +1,4 @@
+import {validIndent} from '../../../../../packages/shared/src/paragraph-indent';
 import {sourceQuoteOutline} from '../../../../../packages/shared/src/source-quote-outline';
 import {createHash,randomUUID} from 'node:crypto';
 import {mkdir,readFile,writeFile,realpath,rename,rm} from 'node:fs/promises';
@@ -139,6 +140,13 @@ class NoteWord {
   run.values.length=level;run.values[level]=value;
   return {reference:run.reference,level:level-1};
  }
+ private paragraphIndent(node:EditorNode,base=0){
+  const value=node.attrs?.indent;
+  if(!validIndent(value))return base?{left:base}:undefined;
+  const twips=(chars:number)=>Math.round(chars*this.style.fontSize*20);
+  return {left:base+twips(value.left+Math.max(0,-value.first)),right:twips(value.right),
+   ...(value.first<0?{hanging:twips(-value.first)}:value.first>0?{firstLine:twips(value.first)}:{})};
+ }
  private async list(node:EditorNode,width:number,depth:number):Promise<Block[]>{
   const bullet='list-'+this.numbering.length;
   if(node.type==='bulletList')this.numbering.push({reference:bullet,levels:Array.from({length:9},(_,i)=>({level:i,format:LevelFormat.BULLET,text:'•',alignment:AlignmentType.LEFT,style:{paragraph:{indent:{left:360*(i+1),hanging:260}}}}))});
@@ -150,7 +158,7 @@ class NoteWord {
    for(const child of item.content??[]){
     if(child.type==='paragraph'||child.type==='heading'){
      const headingLevel=child.type==='heading'?Math.min(6,Math.max(1,Number(child.attrs?.level)||1)):null;
-     result.push(new Paragraph({children:this.inline(child.content,headingLevel?{bold:true,size:this.style.fontSize*HEADING_SCALES[headingLevel]*2}:{}),...(headingLevel?{heading:HeadingLevel[`HEADING_${headingLevel}` as keyof typeof HeadingLevel],keepNext:true}:{}),...(first?{numbering}:{indent:{left:indent}})}));first=false;
+     result.push(new Paragraph({children:this.inline(child.content,headingLevel?{bold:true,size:this.style.fontSize*HEADING_SCALES[headingLevel]*2}:{}),...(headingLevel?{heading:HeadingLevel[`HEADING_${headingLevel}` as keyof typeof HeadingLevel],keepNext:true}:{}),...(first?{numbering}:{indent:this.paragraphIndent(child,validIndent(child.attrs?.indent)&&child.attrs.indent.flushLeft?0:indent)})}));first=false;
     }else{
      if(first){result.push(new Paragraph({numbering}));first=false;}
      result.push(...await this.blocks([child],width,depth+1));
@@ -162,7 +170,7 @@ class NoteWord {
  }
  async blocks(nodes:EditorNode[],width=PAGE_WIDTH,depth=0,multilevelDepth?:number):Promise<Block[]>{const result:Block[]=[];
   for(const node of nodes){switch(node.type){
-   case 'paragraph':result.push(new Paragraph({children:this.inline(node.content)}));break;
+   case 'paragraph':result.push(new Paragraph({children:this.inline(node.content),indent:this.paragraphIndent(node)}));break;
    case 'heading':{const level=Math.min(6,Math.max(1,Number(node.attrs?.level)||1)),heading=HeadingLevel[`HEADING_${level}` as keyof typeof HeadingLevel];result.push(new Paragraph({heading,keepNext:true,children:this.inline(node.content,{bold:true,size:this.style.fontSize*HEADING_SCALES[level]*2})}));break;}
    case 'codeBlock':{const size=validFontSize(node.attrs?.fontSize)?node.attrs.fontSize:this.style.fontSize;
     if(node.attrs?.language)result.push(this.paragraph(String(node.attrs.language),{keepNext:true},{size:20,color:'555555'}));
@@ -170,7 +178,7 @@ class NoteWord {
    case 'image':result.push(...await this.image(node,width));break;
    case 'table':result.push(await this.table(node,width,multilevelDepth));result.push(new Paragraph({spacing:{after:60}}));break;
    case 'bulletList':case 'orderedList':result.push(...await this.list(node,width,depth));break;
-   case 'blockquote':for(const block of await this.blocks(node.content??[],Math.max(20,width-24),depth,multilevelDepth))result.push(block instanceof Paragraph?block.with({indent:{left:360},border:{left:{style:BorderStyle.SINGLE,size:12,color:'AAAAAA',space:8}}}):block);break;
+   case 'blockquote':for(const child of node.content??[])for(const block of await this.blocks([child],Math.max(20,width-24),depth,multilevelDepth))result.push(block instanceof Paragraph?block.with({indent:this.paragraphIndent(child,360),border:{left:{style:BorderStyle.SINGLE,size:12,color:'AAAAAA',space:8}}}):block);break;
    case 'sourceQuote':{const {level,title}=sourceQuoteOutline(node.attrs);if(title)result.push(this.paragraph(title,{...(level?{heading:HeadingLevel[`HEADING_${level}` as keyof typeof HeadingLevel]}:{}),keepNext:true},level?{bold:true,size:this.style.fontSize*HEADING_SCALES[level]*2}:{}));const a=node.attrs??{},anchor=this.note.anchors.find(x=>x.id===a.anchorId),page=Number(a.pageIndex??anchor?.pageIndex??0)+1,section=String(a.sectionTitle||anchor?.sectionTitle||sectionPath(this.sections,this.note.sectionId));
     result.push(this.paragraph(String(a.quote||anchor?.quote||'区域引用'),{keepNext:true,indent:{left:240},border:{left:{style:BorderStyle.SINGLE,size:8,color:'AAAAAA',space:6}}}));result.push(this.paragraph(`原文出处：${this.documentTitle}，${section}，PDF 第 ${page} 页`,{}, {size:20,color:'555555'}));break;}
    case 'mindMap':{const data=node.attrs?.data as MindMapData;if(!data?.nodes?.length)break;const entries=mapOutline(data);this.summary.mindMapCount++;this.warnings.add('思维导图已转换为图片，并附完整层级大纲。');

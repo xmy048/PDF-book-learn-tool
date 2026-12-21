@@ -1,3 +1,4 @@
+import {ParagraphIndentTool} from './ParagraphIndentDialog';
 import {useEditorState,type Editor} from '@tiptap/react';
 import {Bold,Italic,List,ListOrdered,Code2,ImagePlus,Link as LinkIcon,Quote,Network,Table2,Paintbrush} from 'lucide-react';
 import {selectionFontSize} from './FontSize';
@@ -26,6 +27,7 @@ export function NoteToolbar({editor,notes,currentNoteId,onInsertImage}:{editor:E
    if(event.target.value==='0')editor?.chain().focus().setParagraph().run();
    else editor?.chain().focus().setHeading({level:Number(event.target.value) as 1|2|3|4|5|6}).run();
   }}><option value="0">正文</option>{headings.map(([level,label])=><option key={level} value={level}>{label}</option>)}</select>
+  <ParagraphIndentTool editor={editor}/>
   <select className="font-size-select" aria-label="字号" title="选中文字调整字号，单位为磅；默认表示继承段落样式" disabled={!editor} value={state?.fontSize===null||state?.fontSize===undefined?'default':String(state.fontSize)} onChange={event=>editor?.chain().focus().setFontSize(event.target.value==='default'?null:Number(event.target.value)).run()}><option value="default">字号：默认</option>{state?.fontSize&&!fontSizes.includes(state.fontSize)&&<option value={String(state.fontSize)}>{state.fontSize} 磅</option>}{fontSizes.map(size=><option key={size} value={String(size)}>{size} 磅</option>)}</select>
   <label className="note-text-color" title="设置选中文字的颜色；未选中文字时，设置接下来输入的文字颜色">文字色<input type="color" aria-label="文字颜色" value={state?.textColor??state?.defaults.color??'#222222'} disabled={!editor} onChange={event=>editor?.chain().focus().setTextColor(event.target.value).run()}/></label><button className="note-color-reset" title="清除选中文字单独设置的颜色，恢复跟随整篇默认颜色" aria-label="跟随默认颜色" disabled={!editor||!state?.textColor} onClick={()=>editor?.chain().focus().setTextColor(null).run()}>默认色</button>
   <button className="format-painter-button" aria-label="格式刷" title={state?.painting?'取消格式刷（Esc）':'先选择或点击格式来源，再点击格式刷，然后选中目标文字；点击目标段落可刷整段'} aria-pressed={state?.painting??false} disabled={!editor||!state?.canPaint&&!state?.painting} onClick={()=>{if(state?.painting)editor?.commands.cancelFormatPainter();else editor?.commands.startFormatPainter();}}><Paintbrush size={15}/><span>格式刷</span></button>

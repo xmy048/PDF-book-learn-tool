@@ -44,15 +44,22 @@ export function NumberedListTools({editor}:{editor:Editor|null}){
  useEffect(()=>{
   if(!editor)return;
   const el=editor.view.dom;
-  function menu(e:MouseEvent){
+  function menuPosition(e:MouseEvent){
    const target=e.target as Element,li=target.closest('ol>li'),first=li?.firstElementChild;
-   if(!li||!first||target.closest('td,th,pre,ul>li,button,img,[contenteditable=false]')||!editor!.state.selection.empty)return;
-   if(target!==li&&!first.contains(target))return;
-   const pos=editor!.view.posAtDOM(first,0);if(pos<0)return;
-   e.preventDefault();editor!.commands.setTextSelection(pos);
+   if(!li||!first||target.closest('td,th,pre,ul>li,button,img,[contenteditable=false]')||!editor!.state.selection.empty)return -1;
+   if(target!==li&&!first.contains(target))return -1;
+   return editor!.view.posAtDOM(first,0);
+  }
+  // Right-click focus can wrap the toolbar and shift the row under the pointer
+  // before contextmenu fires. Defer focus until after the row is resolved.
+  function deferFocus(e:MouseEvent){if(e.button===2&&menuPosition(e)>=0)e.preventDefault();}
+  function menu(e:MouseEvent){
+   const pos=menuPosition(e);if(pos<0)return;
+   e.preventDefault();editor!.commands.setTextSelection(pos);editor!.view.focus();
    setEditingItem(false);setError('');setPopup({x:Math.max(4,Math.min(innerWidth-216,e.clientX)),y:Math.max(4,Math.min(innerHeight-404,e.clientY))});
   }
-  el.addEventListener('contextmenu',menu);return ()=>el.removeEventListener('contextmenu',menu);
+  el.addEventListener('mousedown',deferFocus,true);el.addEventListener('contextmenu',menu);
+  return ()=>{el.removeEventListener('mousedown',deferFocus,true);el.removeEventListener('contextmenu',menu);};
  },[editor]);
  useEffect(()=>{
   if(!popup)return;

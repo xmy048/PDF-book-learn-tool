@@ -1,3 +1,4 @@
+import {validIndent,indentCss} from './paragraph-indent';
 import {sourceQuoteOutline} from './source-quote-outline';
 import type {EditorNode,MindMapData} from './index';
 import {validFontSize} from './font-size';
@@ -10,12 +11,19 @@ import {orderedListStart,multilevelListDepth,multilevelListMarker} from './list-
 const escape=(value:unknown)=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\r\n?|\n/g,'&#10;');
 const dimension=(value:unknown,max=16384):value is number=>typeof value==='number'&&Number.isInteger(value)&&value>0&&value<=max;
 function textStyle(size:unknown,color:unknown){return [typeof size==='number'&&Number.isFinite(size)&&size>0?`font-size:${size}pt`:'',validTextColor(color)?`color:${color}`:''].filter(Boolean).join(';');}
+export function hasFlushBody(list:EditorNode):boolean{
+ return !!list.content?.some(item=>item.content?.some((block,index)=>index>0&&(
+  block.type==='paragraph'&&validIndent(block.attrs?.indent)&&block.attrs.indent.flushLeft||
+  (block.type==='orderedList'||block.type==='bulletList')&&hasFlushBody(block))));
+}
 export function needsHtmlTable(node:EditorNode){return (node.content??[]).some(row=>validRowHeight(row.attrs?.height)||(row.content??[]).some(cell=>Number(cell.attrs?.colspan)>1||Number(cell.attrs?.rowspan)>1||Array.isArray(cell.attrs?.colwidth)&&cell.attrs.colwidth.some(width=>dimension(width))));}
 // Markdown tables cannot represent merged cells or column widths. Use an HTML
 // table for those cases, rendering every cell's content as HTML as well.
 export function tableHtml(node:EditorNode,context:MarkdownContext={}):string{
  const inner=()=>(node.content??[]).map(child=>tableHtml(child,context)).join('');
  const defaults=context.textStyle;
+ const listDepth=context.listDepth??0;
+ const padded=(node.type==='orderedList'||node.type==='bulletList')&&(listDepth||hasFlushBody(node))?' style="padding-left:3em"':'';
  switch(node.type){
   case 'text':{
    let text=escape(node.text),size:unknown,color:unknown,link:string|undefined;
@@ -34,16 +42,22 @@ export function tableHtml(node:EditorNode,context:MarkdownContext={}):string{
    const tag=node.type==='tableHeader'?'th':'td',attrs=['colspan','rowspan'].filter(key=>dimension(node.attrs?.[key],1000)&&Number(node.attrs?.[key])>1).map(key=>` ${key}="${node.attrs![key]}"`).join('');
    return `<${tag}${attrs} style="border:1px solid #d1d5db;padding:6px;overflow-wrap:anywhere;vertical-align:top">${inner()}</${tag}>`;
   }
-  case 'paragraph':return '<p>'+inner()+'</p>';
+  case 'paragraph':{
+   const indent=node.attrs?.indent;
+   if(!validIndent(indent))return '<p>'+inner()+'</p>';
+   const style=textStyle(defaults?.fontSize,defaults?.color);
+   const offset=indent.flushLeft&&listDepth?`margin-left:-${3*listDepth}em;`:'';
+   return `<p style="${offset}${indentCss(indent)}${style?';'+style:''}">${inner()}</p>`;
+  }
   case 'heading':{const level=dimension(node.attrs?.level,6)?node.attrs.level:2,style=textStyle(defaults?.fontSize===undefined?undefined:defaults.fontSize*(HEADING_SCALES[level]??1),undefined);return `<h${level}${style?` style="${style}"`:''}>${inner()}</h${level}>`;}
   case 'codeBlock':{const style=textStyle(validFontSize(node.attrs?.fontSize)?node.attrs.fontSize:defaults?.fontSize,validTextColor(node.attrs?.textColor)?node.attrs.textColor:defaults?.color);return `<pre style="white-space:pre-wrap;overflow-wrap:anywhere${style?';'+style:''}"><code${node.attrs?.language?` class="language-${escape(node.attrs.language)}"`:''}>${escape((node.content??[]).map(n=>n.text??'').join(''))}</code></pre>`;}
-  case 'bulletList':return '<ul>'+inner()+'</ul>';
+  case 'bulletList':return `<ul${padded}>`+(node.content??[]).map(item=>tableHtml(item,{...context,listDepth:listDepth+1})).join('')+'</ul>';
   case 'orderedList':{
    const start=orderedListStart(node.attrs?.start),depth=multilevelListDepth(node.attrs?.numberingStyle,node.attrs?.independent?undefined:context.multilevelDepth),startAttr=start===1?'':` start="${start}"`;
    if(depth===undefined){const children=(node.content??[]).map((item,i)=>{
-    const value=context.numbers?.get(item)?.value,html=tableHtml(item,{...context,multilevelDepth:undefined});return value&&value!==start+i?html.replace('<li>',`<li value="${value}">`):html;
-   });return `<ol${startAttr}>${children.join('')}</ol>`;}
-   const childContext={...context,multilevelDepth:depth},style=textStyle(defaults?.fontSize,defaults?.color);
+    const value=context.numbers?.get(item)?.value,html=tableHtml(item,{...context,listDepth:listDepth+1,multilevelDepth:undefined});return value&&value!==start+i?html.replace('<li>',`<li value="${value}">`):html;
+   });return `<ol${startAttr}${padded}>${children.join('')}</ol>`;}
+   const childContext={...context,listDepth:listDepth+1,multilevelDepth:depth},style=textStyle(defaults?.fontSize,defaults?.color);
    const items=(node.content??[]).map((item,index)=>{
     // Markdown has no parenthesized list markers. Explicit marker text in a
     // semantic HTML list survives readers that do not support CSS counters.

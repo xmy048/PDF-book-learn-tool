@@ -1,9 +1,10 @@
+import {validIndent} from './paragraph-indent';
 import {numberingPlan,validScheme,type NumberPlan} from './numbering-plan';
 import {sourceQuoteOutline} from './source-quote-outline';
 import type {EditorNode,MindMapData} from './index';
 import {validFontSize} from './font-size';
 import {validTextColor,HEADING_SCALES} from './note-style';
-import {needsHtmlTable,tableHtml} from './table-html';
+import {hasFlushBody,needsHtmlTable,tableHtml} from './table-html';
 import {validRowHeight} from './table-size';
 import {orderedListStart,validListStart} from './list-numbering';
 import {normalizeHeadingNumbering} from './heading-numbering';
@@ -20,6 +21,7 @@ export function validateMindMap(data:MindMapData):MindMapData{
 const allowed=new Set(['doc','paragraph','text','heading','bulletList','orderedList','listItem','blockquote','codeBlock','hardBreak','horizontalRule','image','table','tableRow','tableHeader','tableCell','mindMap','noteLink','sourceQuote']);
 export function validateContent(node:EditorNode,depth=0):void{
  if(depth>50||!node||!allowed.has(node.type))throw Error('不支持的笔记内容');
+ if(node.type==='paragraph'&&node.attrs?.indent!=null&&!validIndent(node.attrs.indent))throw Error('正文段落缩进设置无效');
  if(node.type==='mindMap')validateMindMap(node.attrs?.data as MindMapData);
  if(node.type==='listItem'){
   const {numberValue,numberLevel}=node.attrs??{};
@@ -54,7 +56,7 @@ export function extractSearchText(node:EditorNode):string{
 }
 export function contentAssets(node:EditorNode):string[]{return [...(node.type==='image'?[node.attrs?.assetId,node.attrs?.originalAssetId].filter((id):id is string=>typeof id==='string'):[]),...(node.content??[]).flatMap(contentAssets)];}
 export function contentReferences(node:EditorNode):string[]{return [...(node.type==='noteLink'&&typeof node.attrs?.noteId==='string'?[node.attrs.noteId]:[]),...(node.type==='mindMap'?((node.attrs?.data as MindMapData)?.nodes??[]).flatMap(n=>n.linkedNoteId?[n.linkedNoteId]:[]):[]),...(node.content??[]).flatMap(contentReferences)];}
-export type MarkdownContext={numbers?:NumberPlan;assetUrl?:(assetId:string)=>string|undefined;noteUrl?:(noteId:string)=>string|undefined;textStyle?:{fontSize?:number;color?:string};multilevelDepth?:number};
+export type MarkdownContext={numbers?:NumberPlan;assetUrl?:(assetId:string)=>string|undefined;noteUrl?:(noteId:string)=>string|undefined;textStyle?:{fontSize?:number;color?:string};multilevelDepth?:number;listDepth?:number};
 export function toMarkdown(node:EditorNode,context:MarkdownContext={}):string{
  const inner=()=> (node.content??[]).map(child=>toMarkdown(child,context)).join('');
  switch(node.type){
@@ -72,12 +74,12 @@ export function toMarkdown(node:EditorNode,context:MarkdownContext={}):string{
   for(const mark of marks){if(mark.type==='bold')text=`**${text}**`;if(mark.type==='italic')text=`*${text}*`;if(mark.type==='code')text='`'+text+'`';}
   return link?`[${text}](${String(link.attrs?.href??'')})`:text;
  }
- case 'paragraph':return inner()+'\n\n';case 'heading':{const level=Number(node.attrs?.level??2),style=context.textStyle;return '#'.repeat(level)+' '+(node.content??[]).map(child=>toMarkdown(child,{...context,textStyle:style?{...style,fontSize:style.fontSize===undefined?undefined:style.fontSize*(HEADING_SCALES[level]??1)}:undefined})).join('')+'\n\n';}
+ case 'paragraph':return (validIndent(node.attrs?.indent)?tableHtml(node,context):inner())+'\n\n';case 'heading':{const level=Number(node.attrs?.level??2),style=context.textStyle;return '#'.repeat(level)+' '+(node.content??[]).map(child=>toMarkdown(child,{...context,textStyle:style?{...style,fontSize:style.fontSize===undefined?undefined:style.fontSize*(HEADING_SCALES[level]??1)}:undefined})).join('')+'\n\n';}
  case 'hardBreak':return '\n';case 'horizontalRule':return '\n---\n';
  case 'codeBlock':{const text=(node.content??[]).map(n=>n.text??'').join(''),size=validFontSize(node.attrs?.fontSize)?node.attrs.fontSize:context.textStyle?.fontSize,color=validTextColor(node.attrs?.textColor)?node.attrs.textColor:context.textStyle?.color;if(size!==undefined||validTextColor(color))return `<pre style="${[size!==undefined?`font-size:${size}pt`:'',validTextColor(color)?`color:${color}`:''].filter(Boolean).join(';')}"><code${node.attrs?.language?` class="language-${html(node.attrs.language)}"`:''}>${markdownHtmlText(text)}</code></pre>\n\n`;const longest=Math.max(2,...[...text.matchAll(/`+/g)].map(m=>m[0].length));const fence='`'.repeat(longest+1);return `${fence}${node.attrs?.language??''}\n${text}\n${fence}\n\n`;}
  case 'bulletList':case 'orderedList':{
   const start=orderedListStart(node.attrs?.start),items=node.content??[];
-  if(node.type==='orderedList'&&node.attrs?.numberingStyle==='multilevel')return tableHtml(node,context)+'\n\n';
+  if((node.type==='orderedList'&&node.attrs?.numberingStyle==='multilevel')||hasFlushBody(node))return tableHtml(node,context)+'\n\n';
   if(node.type==='orderedList'&&items.length&&!validListStart(start+items.length-1))return tableHtml(node,context)+'\n\n';
   return items.map((n,i)=>{const marker=node.type==='orderedList'?`${context.numbers?.get(n)?.value??start+i}. `:'- ';return marker+toMarkdown(n,context).trim().replace(/\n/g,'\n'+' '.repeat(marker.length));}).join('\n')+'\n\n';
  }

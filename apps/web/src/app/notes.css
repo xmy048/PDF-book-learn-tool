@@ -64,7 +64,12 @@
 .note-numbering-popover .heading-numbering-toggle{justify-content:flex-start;font-size:11px}.note-numbering-popover .heading-numbering-toggle input{width:auto;margin:0}
 .note-list-hint{flex-basis:100%;font-size:11px;color:#667085;line-height:1.7;padding:3px 6px}
 .tiptap ol[data-numbering-style="multilevel"]{list-style-type:decimal}
-.tiptap ol[data-numbering-style="multilevel"] ol{padding-left:3em}
+/* Each list captures its parent's resolved inset before each item adds its own.
+   This keeps old em-based lists and custom pixel spacing aligned at any zoom. */
+.tiptap :is(ol,ul){--list-pad:24px;--parent-inset:var(--item-inset,0px);padding-left:var(--list-pad)}
+.tiptap ol[data-numbering-style="multilevel"] ol{--list-pad:3em}
+.tiptap :is(td,th,blockquote){--item-inset:0px}
+.tiptap li{--number-indent:0px;--item-inset:calc(var(--parent-inset) + var(--list-pad) + var(--number-indent))}
 .tiptap ol[data-numbering-style="multilevel"] ol>li::marker{content:'（' counter(list-item,decimal) '） '}
 .tiptap ol[data-numbering-style="multilevel"] ol ol>li::marker{content:'（' counter(list-item,lower-alpha) '） '}
 .tiptap li:has(>h1:first-child)::marker{font-size:1.75em;font-weight:600}
@@ -107,7 +112,7 @@
 .tiptap .source-quote-settings p{width:100%;font-size:11px;line-height:1.7;color:var(--muted);margin:0}
 /* Custom sequences are counted by the same model used by both exporters. */
 .tiptap ol li[data-explicit=true]::marker{content:attr(data-marker) ' ' !important}
-.tiptap ol:has(>li[data-custom]){padding-left:0!important}
+.tiptap ol:has(>li[data-custom]){--list-pad:0px!important}
 .tiptap ol li[data-custom]{margin-left:var(--number-indent);position:relative}
 .tiptap ol li[data-custom][data-explicit]::marker{content:''!important}
 .tiptap li[data-custom][data-explicit]::before{position:absolute;right:calc(100% + 6px);width:max-content;min-width:calc(var(--number-gap) - 6px);content:attr(data-marker);white-space:nowrap;text-align:left;line-height:inherit;cursor:context-menu}
@@ -115,6 +120,7 @@
 .tiptap li[data-custom]:has(>h2:first-child)::before{font-size:1.5em;font-weight:550}
 .tiptap li[data-custom]:has(>h3:first-child)::before{font-size:1.25em;font-weight:700}
 .tiptap li[data-custom]>p:not(:first-child){margin-left:var(--body-offset)}
+.tiptap li>p[data-flush-left=true]:not(:first-child){margin-left:calc(0px - var(--item-inset))}
 .note-numbering-popover{overflow:auto;max-height:min(430px,56vh)}
 .number-pair{display:flex;gap:6px}.number-pair button{flex:1}
 .number-context,.number-dialog{background:white;border:1px solid var(--line);box-shadow:0 10px 40px #132d2526;color:#243a33;border-radius:12px;font:inherit;line-height:1.45}
@@ -144,3 +150,15 @@
 
 .number-context input{width:105px;padding:4px;border:1px solid var(--line);border-radius:4px}
 .number-context form{padding:3px;background:var(--soft)}.number-context form button{justify-content:center;background:var(--accent);color:white}
+.editor-toolbar button.paragraph-indent-tool{display:flex;align-items:center;gap:4px;font-size:12px}
+.tiptap li>p[data-indent]:first-child{padding:0!important;text-indent:0!important}
+.indent-dialog{width:min(480px,94vw);overflow:auto}
+.indent-fields{padding:18px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
+.indent-fields label,.indent-presets{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+.indent-fields select,.indent-fields input{width:108px;min-width:0;border:1px solid var(--line);border-radius:5px;background:white;padding:7px;color:inherit;font:inherit}
+.indent-fields input{width:68px;margin-right:7px}.indent-fields input:disabled{background:#f3f5f4;color:#88968e}
+.indent-fields .indent-scope select{width:190px}.indent-scope,.indent-preview,.indent-presets,.indent-fields small{grid-column:1/-1}
+.indent-presets{flex-direction:row-reverse;color:var(--muted)}.indent-presets button{color:var(--accent);background:var(--soft)}
+.indent-preview{margin-top:-8px;padding:12px 14px;min-height:96px;max-height:145px;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fafbf9}
+.indent-preview p{margin:0;line-height:1.8;font-size:14px;overflow-wrap:anywhere}.indent-fields small{line-height:1.65}
+@media(max-width:470px){.indent-fields{grid-template-columns:1fr;gap:10px}.indent-dialog footer{gap:6px;padding:12px}.indent-dialog footer button{padding:7px}}
