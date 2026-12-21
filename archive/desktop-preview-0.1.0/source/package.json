@@ -1,0 +1,53 @@
+{
+  "name": "zhiye-study",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.11.0 <25"
+  },
+  "scripts": {
+    "dev": "node --import tsx --watch apps/server/src/main.ts",
+    "start": "node --import tsx apps/server/src/main.ts",
+    "build": "node node_modules/vite/bin/vite.js build --config apps/web/vite.config.ts",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "lint": "node node_modules/typescript/bin/tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/archiver": "8.0.0",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/unzipper": "0.10.11",
+    "@vitejs/plugin-react": "6.3.1",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@fastify/multipart": "10.1.9",
+    "@fastify/static": "11.0.0",
+    "@pdf-lib/fontkit": "1.1.1",
+    "@tiptap/extension-image": "3.35.2",
+    "@tiptap/extension-placeholder": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "@xyflow/react": "13.0.3",
+    "archiver": "8.0.0",
+    "docx": "9.16.2",
+    "fastify": "5.12.8",
+    "idb": "8.0.4",
+    "lucide-react": "1.88.0",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6",
+    "unzipper": "0.12.5",
+    "zod": "4.6.7"
+  }
+}

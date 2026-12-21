@@ -1,0 +1,13 @@
+export type EditorNode = { type:string; text?:string; attrs?:Record<string,unknown>; content?:EditorNode[]; marks?:{type:string;attrs?:Record<string,unknown>}[] };
+export type NoteContent = EditorNode;
+export type PdfRect = {x1:number;y1:number;x2:number;y2:number};
+export type Anchor = {id:string;documentId:string;pageIndex:number;quote:string;kind:'text'|'region';pdfRects:PdfRect[];prefix?:string;suffix?:string;cropBox?:number[];pageRotation?:number;sectionId?:string|null;sectionTitle?:string};
+export type ProjectDTO = {projectId:string;name:string;rootPath:string;lastOpenedAt:string};
+export type DocumentDTO = {id:string;projectId:string;title:string;sourceSha256:string;currentSha256:string;pdfRevision:number;byteSize:number;pageCount:number;importStatus:string;indexedPages:number;pageLabels?:string[]};
+export type SectionDTO = {id:string;documentId:string;parentId:string|null;sourceTitle:string;title:string;order:number;destination:{pageIndex:number;topPdf:number|null}|null;needsReview?:boolean};
+export type NoteDTO = {id:string;documentId:string;sectionId:string|null;title:string;content:NoteContent;contentSchemaVersion:number;anchors:Anchor[];revision:number;createdAt:string;updatedAt:string;deletedAt:string|null};
+export type SaveNoteInput = Omit<NoteDTO,'id'|'revision'|'createdAt'|'updatedAt'|'deletedAt'|'contentSchemaVersion'> & {noteId:string;expectedRevision:number;mutationId:string};
+export type MindMapNode={id:string;parentId:string|null;text:string;collapsed?:boolean;linkedNoteId?:string};
+export type MindMapData={rootId:string;nodes:MindMapNode[]};
+export const emptyContent=():NoteContent=>({type:'doc',content:[{type:'paragraph'}]});
+export const normalized=(s:string)=>s.normalize('NFKC').toLowerCase();

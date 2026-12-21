@@ -1,0 +1,32 @@
+import {test,expect} from './workspace';
+import {join} from 'node:path';
+import {PDFDocument} from 'pdf-lib';
+
+test('项目与阅读页均可管理存储，选择、返回和手动备份确认不会误删其他文件',async({page,request,workspace},testInfo)=>{
+ const root=workspace.root;
+ const headers={'x-zhiye-session':(await(await request.get('/api/session')).json()).token};
+ const project=await(await request.post('/api/projects',{headers,data:{name:'示例存储项目',rootPath:join(root,'project')}})).json();
+ const base=`/api/projects/${project.projectId}`;
+ await request.put(base+'/settings',{headers,data:{enabled:false,keep:7}});
+ const pdf=await PDFDocument.create();pdf.addPage([600,800]).drawText('Example');
+ const doc=await(await request.post(base+'/documents/import',{headers,multipart:{file:{name:'book.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())}}})).json();
+ for(let i=0;i<2;i++)expect((await request.post(base+'/backups',{headers,data:{}})).ok()).toBe(true);
+ const exported=await(await request.post(base+'/exports',{headers,data:{documentId:doc.id}})).json();
+ await page.goto(`/?project=${project.projectId}`);
+ const button=(name:string)=>page.getByRole('button',{name,exact:true});
+ await button('存储管理').click();await expect(page.locator('.storage-meter')).toBeVisible();
+ await expect(button('预览清理')).toBeDisabled();const keep=page.getByLabel('自动备份保留份数');
+ await keep.fill('0');await expect(button('保存设置')).toBeDisabled();await keep.fill('3');await button('保存设置').click();
+ await expect(page.getByText('自动备份保留数量已改为 3 份。')).toBeVisible();
+ await page.locator('summary').filter({hasText:'历史导出'}).click();
+ await button('全选').click();await button('预览清理').click();await expect(page.getByText(exported.id+'.zip')).toBeVisible();
+ await button('返回选择').click();expect((await request.get(base+'/jobs/'+exported.id)).ok()).toBe(true);
+ await page.locator('summary').filter({hasText:'手动备份'}).click();await page.locator('details').filter({hasText:'手动备份'}).getByRole('checkbox').check();
+ await button('预览清理').click();await expect(button('确认永久删除')).toBeDisabled();
+ await page.getByLabel('我确认永久删除所选手动备份').check();await button('确认永久删除').click();
+ await expect(page.getByText(/已清理 2 个文件/)).toBeVisible();expect((await request.get(base+'/jobs/'+exported.id)).status()).toBe(404);
+ expect((await(await request.get(base+'/backups')).json()).length).toBe(1);
+ await button('关闭存储管理').click();await page.locator('.book-card').click();await button('导出 / 备份').click();
+ await button('存储管理').click();await expect(keep).toHaveValue('3');await expect(button('预览清理')).toBeDisabled();
+ await page.locator('.transfer-modal').screenshot({path:testInfo.outputPath('storage.png')});
+});

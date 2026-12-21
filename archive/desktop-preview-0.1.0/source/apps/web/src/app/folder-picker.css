@@ -1,0 +1,15 @@
+dialog.folder-browser{box-sizing:border-box;margin:auto;width:min(610px,calc(100vw - 24px));max-height:92dvh;overflow:auto;background:white;color:#253b32;border:1px solid #dae4dd;border-radius:15px;padding:20px;box-shadow:0 12px 60px #102e2426;font-size:14px;white-space:normal}
+dialog.folder-browser::backdrop{background:#13271f55}
+.folder-browser :is(header,nav,footer,.folder-current,.folder-tools){display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.folder-browser header{font-size:18px;justify-content:space-between}
+.folder-browser nav button,.folder-items button{border:0;background:#eef5ef;color:#255f4e;padding:8px 12px;border-radius:7px;cursor:pointer}
+.folder-browser .folder-current span{flex:1;min-width:90px;overflow-wrap:anywhere}
+.folder-browser .folder-tools input[type=search]{flex:1;min-width:110px;width:auto;margin:0}
+.folder-browser .folder-tools label{display:flex;gap:5px;align-items:center;white-space:nowrap;margin:0;font-size:13px}
+.folder-browser .folder-tools input[type=checkbox]{width:auto;height:auto;margin:0;accent-color:var(--accent)}
+.folder-items{height:clamp(120px,32dvh,310px);overflow:auto;overscroll-behavior:contain;border:1px solid #dde6e0;border-radius:9px;padding:5px}
+.folder-items p{color:#64786e;text-align:center;padding:22px 0}
+.folder-items button{display:flex;align-items:center;gap:10px;background:white;color:inherit;text-align:left;width:100%;white-space:normal;overflow-wrap:anywhere;min-height:38px}
+.folder-items svg{flex:none;color:var(--accent)}
+.folder-items button:hover,.folder-browser nav button:hover{background:#e2eee6}
+.folder-browser footer{margin:14px 0 0;justify-content:flex-end}

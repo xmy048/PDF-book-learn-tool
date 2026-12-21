@@ -1,0 +1,13 @@
+export const projectRoot:string;
+export function supportsNode(version:string):boolean;
+export function assertNode():void;
+export type ServerOptions={port:number;registry:string|null;profileRoot?:string;legacyRoot?:string};
+export function parseLaunchOptions(args:string[]):ServerOptions&{project:string|null;openBrowser:boolean;mode:string};
+export function serverArgs(options:ServerOptions,root?:string):string[];
+export function browserInvocation(url:string,platform?:string):{command:string;args:string[];env:Record<string,string>};
+export function openBrowser(url:string):void;
+export function npmCliCandidates(execPath:string,platform?:string,npmExecPath?:string):string[];
+export function findNpmCli():string;
+export function installCommands(node:string,npm:string,root:string,platform?:string):Array<{command:string;args:string[]}>;
+export function runCommand(command:{command:string;args:string[]}):void;
+export function checkDependencies():Promise<void>;

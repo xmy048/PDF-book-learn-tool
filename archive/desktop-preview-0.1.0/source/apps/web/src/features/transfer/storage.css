@@ -1,0 +1,59 @@
+.storage{margin-top:18px;font-size:13px;line-height:1.55;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.storage fieldset{border:0;padding:0;margin:0;min-width:0}
+.storage-head,.storage-policy,.storage-footer,.storage-help,.storage-row,.storage-group summary,.storage-loc,.storage-safe,.storage-legend>div{display:flex;align-items:center;gap:9px}
+.storage-head,.storage-footer,.storage-help{justify-content:space-between}
+.storage-head span,.storage small,.storage-loc,.storage-safe,.storage-group summary span{color:#62756c;font-size:12px}
+.storage-head strong{display:block;font-size:26px;font-weight:600;line-height:1.3}
+.storage-meter{display:flex;overflow:hidden;height:12px;border-radius:5px;margin:13px 0;background:var(--soft)}
+.storage-legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 28px}
+.storage-legend i{width:9px;height:9px;border-radius:3px}
+.storage-legend b,.storage-group summary span{margin-left:auto;font-weight:500}
+.storage-loc,.storage-safe{margin:10px 0;gap:6px}
+.storage svg{flex-shrink:0}
+.storage-policy{background:#f3f7f4;padding:12px 14px;border-radius:9px;margin:15px 0;flex-wrap:wrap}
+.storage-policy>div{margin-right:auto}
+.storage small{display:block}
+.modal .storage-policy label,.modal .storage-consent,.modal label.storage-row{display:flex;align-items:center;margin:0;gap:8px}
+.modal .storage-policy input{width:62px;margin:0;padding:5px 6px}
+.modal .storage input[type=checkbox]{width:15px;height:15px;flex-shrink:0;margin:0;accent-color:var(--accent)}
+.storage h3{font-size:15px;font-weight:600;margin:16px 0 6px}
+.storage-group{border-bottom:1px solid var(--line)}
+.storage-group summary{cursor:pointer;list-style:none;padding:9px 0}
+.storage-group summary::-webkit-details-marker{display:none}
+.storage-group[open] summary svg{transform:rotate(90deg)}
+.storage-help{padding:0 0 9px 22px}
+.storage-help button{flex-shrink:0}
+.storage-files{max-height:32vh;overflow:auto}
+.storage-row{padding:9px 7px;background:#f8faf8;border-top:1px solid var(--line);font-size:12px}
+.storage-row span:first-of-type{flex:1;min-width:0}
+.storage-row strong{font-weight:500;font-size:12px}
+.storage-row em{font-style:normal;color:var(--accent);font-size:12px}
+.storage-row span:last-child{white-space:nowrap}
+.modal .storage-consent{margin-top:15px;color:#a53528}
+.storage-footer{position:sticky;bottom:-30px;background:white;padding:13px 0;margin-bottom:-14px;border-top:1px solid var(--line)}
+.storage-info,.storage-alert{padding:10px 12px;background:var(--soft);color:var(--accent);border-radius:7px;margin:10px 0}
+.storage-alert{background:#fff4ec;color:#984627}
+.storage .storage-danger{background:#ad3f30;color:white;border-color:#ad3f30}
+@media(max-width:580px){.storage-legend{grid-template-columns:1fr}.storage-footer{bottom:-22px}.storage-legend>div,.storage-group summary,.storage-footer{font-size:12px}.storage-policy>div{width:100%}.transfer-modal .note-tabs{flex-wrap:wrap;gap:9px 15px}.storage-row{flex-wrap:wrap}.storage-row em{width:100%}}
+.storage-dialog.modal{color:inherit;margin:auto;max-width:calc(100vw - 24px)}
+.storage-dialog::backdrop{background:#14251e55}
+.storage-tabs.note-tabs{display:flex;gap:8px;margin:12px 0}
+.storage-tabs.note-tabs button{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+.storage-tabs.note-tabs button.active{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.app-storage dl{margin:12px 0}
+.app-storage dl>div{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.app-storage dd{margin:0}
+.app-storage dt{font-size:13px;font-weight:550}
+.storage-path{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;flex:1;min-width:0;font-size:12px}
+.storage-path>span{overflow-wrap:anywhere;user-select:text;flex:1;min-width:70px;color:var(--muted)}
+.storage-path button{white-space:nowrap}
+.app-storage-actions{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin:10px 0 24px}
+.app-storage .storage-footer,.storage .storage-head{flex-wrap:wrap}
+.app-storage .hint{line-height:1.6}
+.storage-alert,.storage-info{overflow-wrap:anywhere;font-size:13px}
+@media(max-width:540px){
+ .app-storage dl>div{grid-template-columns:minmax(0,1fr);gap:4px}
+ .app-storage .path-input input{flex-basis:100%}
+ .app-storage .path-input{flex-wrap:wrap}
+ .storage-dialog.modal{padding:18px}
+}
